@@ -672,8 +672,13 @@ export async function buildValuation(input: ValuationInput) {
       comparables.length
     : null;
   const realadvisorAverage = getRealAdvisorBenchmark(input);
-  const ownWeight = comparables.length >= 3 ? 0.5 : comparables.length ? 0.35 : 0;
-  const notariadoWeight = notariadoBenchmark ? 0.35 : 0;
+  const confidence = getConfidence(comparables.length, notariadoBenchmark);
+  const calibrateApartment =
+    getTypeFamily(input.propertyType) === "apartment" && confidence === "strong";
+  const ownWeight = calibrateApartment
+    ? 0.4
+    : comparables.length >= 3 ? 0.5 : comparables.length ? 0.35 : 0;
+  const notariadoWeight = notariadoBenchmark ? (calibrateApartment ? 0.45 : 0.35) : 0;
   const realadvisorWeight = realadvisorAverage ? 0.15 : 0;
   const basePricePerSquareMetre =
     weightedAverage([
@@ -685,6 +690,14 @@ export async function buildValuation(input: ValuationInput) {
       { value: realadvisorAverage, weight: realadvisorWeight },
     ]) ?? 0;
   const adjustments = getAdjustmentMultiplier(input);
+  if (calibrateApartment) {
+    // Local asking prices already reflect some of these amenities.
+    adjustments.outdoorSpace = Math.min(0, adjustments.outdoorSpace) +
+      Math.max(0, adjustments.outdoorSpace) * 0.5;
+    adjustments.parking *= 0.5;
+    adjustments.seaView *= 0.5;
+    adjustments.beachfront *= adjustments.seaView > 0 ? 0.25 : 0.5;
+  }
   const adjustmentMultiplier =
     1 +
     adjustments.condition +
@@ -694,7 +707,6 @@ export async function buildValuation(input: ValuationInput) {
     adjustments.beachfront;
   const adjustedPricePerSquareMetre = basePricePerSquareMetre * adjustmentMultiplier;
   const mid = adjustedPricePerSquareMetre * input.builtArea;
-  const confidence = getConfidence(comparables.length, notariadoBenchmark);
   const spread = confidence === "strong" ? 0.08 : confidence === "standard" ? 0.12 : 0.18;
 
   return {
