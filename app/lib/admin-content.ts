@@ -48,7 +48,7 @@ const pageDefaults: Record<
   meetMiguel: meetContent,
 };
 
-function getGitHubConfig() {
+export function getGitHubConfig() {
   return {
     branch: process.env.GITHUB_CONTENT_BRANCH?.trim() || DEFAULT_BRANCH,
     path: process.env.GITHUB_CONTENT_PATH?.trim() || DEFAULT_CONTENT_PATH,
@@ -57,7 +57,7 @@ function getGitHubConfig() {
   };
 }
 
-function getGitHubHeaders(token: string) {
+export function getGitHubHeaders(token: string) {
   return {
     Accept: "application/vnd.github+json",
     Authorization: `Bearer ${token}`,

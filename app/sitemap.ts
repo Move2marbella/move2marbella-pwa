@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { fetchPropertySitemapEntries } from "./data/properties";
 import { marketArticleSlugs } from "./data/market-insights";
+import { insightPosts } from "./lib/insight-posts";
 import { locales } from "./i18n/translations";
 import { IS_INDEXING_ENABLED, SITE_URL, getLocalizedPath } from "./lib/seo";
 
@@ -80,6 +81,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.65,
       })),
     ),
+    ...insightPosts.flatMap((post) => locales.filter((locale) => post.versions[locale]).map((locale) => ({
+      url: `${SITE_URL}${getLocalizedPath(locale, `/insights/${post.slug}`)}`,
+      lastModified: post.updatedAt,
+      changeFrequency: "monthly" as const,
+      priority: 0.65,
+    }))),
   ];
   const propertyPages = properties.map((property) => ({
     url: `${SITE_URL}${getLocalizedPath("en", `/properties/${property.ref}`)}`,

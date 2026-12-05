@@ -1,12 +1,15 @@
 "use client";
 
 import { Search } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 
 type MarketArticleBrowserProps = {
   articles: Array<{
     bullets: string[];
     category: string;
+    image?: string;
     slug: string;
     title: string;
   }>;
@@ -98,11 +101,16 @@ export function MarketArticleBrowser({
               key={article.slug}
               className="grid rounded-[8px] bg-white p-5 shadow-sm ring-1 ring-black/5 sm:p-6"
             >
+              {article.image ? (
+                <Link href={`${basePath}/insights/${article.slug}`} tabIndex={-1} aria-hidden="true">
+                  <Image src={article.image} alt="" width={560} height={300} sizes="(max-width: 1023px) 100vw, 560px" className="mb-4 aspect-[16/9] w-full rounded-md object-cover" />
+                </Link>
+              ) : null}
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#9a7a3a]">
                 {article.category}
               </p>
               <h3 className="mt-3 text-2xl font-semibold leading-tight text-[#0f253d]">
-                {article.title}
+                {article.image ? <Link className="hover:underline focus-visible:underline" href={`${basePath}/insights/${article.slug}`}>{article.title}</Link> : article.title}
               </h3>
               <ul className="mt-4 grid gap-2 text-base leading-7 text-[#55514a]">
                 {article.bullets.map((bullet) => (

@@ -279,6 +279,7 @@ export function AdminEditor() {
             ))}
           </SidebarGroup>
           <SidebarGroup title="Content" className="mt-6">
+            <a href="/admin/insights" className="block rounded-md px-3 py-2 text-sm font-bold text-[#0f253d] underline">New Insights article</a>
             {moduleOptions.map((option) => (
               <SideButton key={option.key} active={module === option.key} onClick={() => setModule(option.key)} label={option.label} />
             ))}

@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ContentPageShell } from "../../../components/content-page-shell";
 import { HungarianBuyerGuideDetails } from "../../../components/hungarian-buyer-guide-details";
 import { JsonLd } from "../../../components/json-ld";
+import { formatInsightBody, insightPosts } from "../../../lib/insight-posts";
 import {
   getMarketArticle,
   marketArticleSlugs,
@@ -25,9 +27,18 @@ type MarketArticlePageProps = {
   params: Promise<{ locale: string; slug: string }>;
 };
 
+function articleText(text: string) {
+  return text.split(/(https?:\/\/[^\s<>"\]]+)/g).map((part, index) => {
+    if (index % 2 === 0) return part;
+    const url = part.replace(/[.,;:!?)]*$/, "");
+    return <span key={index}><a href={url} className="text-[#0f253d] underline">{url}</a>{part.slice(url.length)}</span>;
+  });
+}
+
 export function generateStaticParams() {
   return locales.flatMap((locale) =>
-    marketArticleSlugs.map((slug) => ({ locale, slug })),
+    [...marketArticleSlugs, ...insightPosts.filter((post) => post.versions[locale]).map((post) => post.slug)]
+      .map((slug) => ({ locale, slug })),
   );
 }
 
@@ -44,13 +55,17 @@ export async function generateMetadata({
 
   const canonical = getLocalizedPath(locale, `/insights/${slug}`);
   const description = article.bullets.join(" ").slice(0, 300);
+  const image = article.post?.image ?? "/move2marbella-panorama.jpg";
+  const alternates = getLanguageAlternates(`/insights/${slug}`);
 
   return {
     title: article.title,
     description,
     alternates: {
       canonical,
-      languages: getLanguageAlternates(`/insights/${slug}`),
+      languages: article.post
+        ? Object.fromEntries(locales.filter((code) => article.post?.versions[code]).map((code) => [code, getLocalizedPath(code, `/insights/${slug}`)]))
+        : alternates,
     },
     openGraph: {
       type: "article",
@@ -61,9 +76,7 @@ export async function generateMetadata({
       images: [
         {
           alt: article.title,
-          height: 675,
-          url: "/move2marbella-panorama.jpg",
-          width: 1200,
+          url: image,
         },
       ],
     },
@@ -72,7 +85,7 @@ export async function generateMetadata({
       card: "summary_large_image",
       title: article.title,
       description,
-      images: ["/move2marbella-panorama.jpg"],
+      images: [image],
     },
   };
 }
@@ -98,7 +111,7 @@ export default async function MarketArticlePage({
       body={article.bullets[0]}
       eyebrow={article.category}
       getLanguageHref={(nextLocale) =>
-        getLocalizedPath(nextLocale, articlePath)
+        getLocalizedPath(nextLocale, article.post && !article.post.versions[nextLocale] ? "/insights" : articlePath)
       }
       locale={locale}
       title={article.title}
@@ -109,8 +122,9 @@ export default async function MarketArticlePage({
           "@type": "Article",
           headline: article.title,
           description: article.bullets.join(" "),
-          dateModified: "2026-09-19",
-          datePublished: "2026-09-19",
+          dateModified: article.post?.updatedAt ?? "2026-09-19",
+          datePublished: article.post?.publishedAt ?? "2026-09-19",
+          image: `${SITE_URL}${article.post?.image ?? "/move2marbella-panorama.jpg"}`,
           inLanguage: locale,
           mainEntityOfPage: canonicalUrl,
           author: {
@@ -126,7 +140,19 @@ export default async function MarketArticlePage({
         }}
       />
 
-      {locale === "hu" && slug === "buying-property-in-spain-guide" ? (
+      {article.post ? (
+        <article className="mx-auto max-w-3xl px-5 py-8 sm:px-8">
+          <Link href={`${basePath}/insights`} className="font-semibold text-[#0f253d] underline">{ui.back}</Link>
+          <Image src={article.post.image} alt={article.title} width={1200} height={900} sizes="(max-width: 768px) 100vw, 704px" className="my-7 h-auto w-full rounded-md" />
+          <div className="space-y-5 break-words text-lg leading-8 text-[#302d28]">
+            {formatInsightBody(article.body).map(({ kind, lines }, index) => {
+              if (kind === "paragraph") return <p key={index} className="whitespace-pre-line">{articleText(lines.join("\n"))}</p>;
+              const List = kind;
+              return <List key={index} className={kind === "ul" ? "list-disc space-y-2 pl-6" : "list-decimal space-y-2 pl-6"}>{lines.map((line, i) => <li key={i}>{articleText(line)}</li>)}</List>;
+            })}
+          </div>
+        </article>
+      ) : locale === "hu" && slug === "buying-property-in-spain-guide" ? (
         <HungarianBuyerGuideDetails />
       ) : (
         <article className="mx-auto max-w-5xl px-5 py-8 sm:px-8 sm:py-12">

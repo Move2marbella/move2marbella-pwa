@@ -1,4 +1,5 @@
 import type { Locale } from "../i18n/translations";
+import { insightExcerpt, insightPosts } from "../lib/insight-posts";
 
 export type MarketInsight = {
   bullets: string[];
@@ -718,6 +719,13 @@ export function getMarketPageCopy(locale: Locale) {
 }
 
 export function getMarketArticle(locale: Locale, slug: string) {
+  const post = insightPosts.find((item) => item.slug === slug);
+  if (post) {
+    const copy = post.versions[locale];
+    return copy ? {
+      ...copy, slug, post, bullets: [insightExcerpt(copy.body)], href: "",
+    } : null;
+  }
   const index = marketArticleSlugs.indexOf(slug as MarketArticleSlug);
 
   if (index === -1) {
@@ -725,12 +733,14 @@ export function getMarketArticle(locale: Locale, slug: string) {
   }
 
   const insight = marketPageCopy[locale].insights[index];
-  return insight ? { ...insight, slug: marketArticleSlugs[index] } : null;
+  return insight ? { ...insight, slug: marketArticleSlugs[index], post: null, body: "" } : null;
 }
 
 export function getMarketArticles(locale: Locale) {
-  return marketArticleSlugs.flatMap((slug, index) => {
-    const insight = marketPageCopy[locale].insights[index];
-    return insight ? [{ ...insight, slug }] : [];
+  return [...insightPosts.map((post) => post.slug), ...marketArticleSlugs].flatMap((slug) => {
+    const article = getMarketArticle(locale, slug);
+    if (!article) return [];
+    const { title, category, bullets } = article;
+    return [{ slug, title, category, bullets, image: article.post?.image }];
   });
 }
